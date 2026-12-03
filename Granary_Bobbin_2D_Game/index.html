@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Granary Bobbin – 2D Adventure Game</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/bobbin.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header / HUD (visible during gameplay) -->
+    <header id="game-hud" class="hud hidden" aria-label="Game Status">
+      <div class="hud-left">
+        <div class="hud-badge round-badge">
+          <span id="hud-round">Round 1 • Beginner</span>
+          <strong id="hud-phase">Phase 1 / 20</strong>
+        </div>
+        <div class="hud-objective" id="hud-objective">Collect 5 grains</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="stat-pill" title="Lives">
+          <span class="stat-label">Lives</span>
+          <span id="hud-lives" class="hearts">❤️❤️❤️</span>
+        </div>
+        <div class="stat-pill" title="Grains Collected">
+          <img src="assets/images/grain.svg" alt="Grain" class="hud-icon" />
+          <span id="hud-grains">0 / 5</span>
+        </div>
+        <div class="stat-pill hidden" id="hud-key-pill" title="Barn Key">
+          <span class="key-icon">🔑</span>
+          <span id="hud-key">Locked</span>
+        </div>
+        <div class="stat-pill" title="Time Remaining">
+          <span class="stat-label">⏱️</span>
+          <span id="hud-timer" class="timer-text">60s</span>
+        </div>
+        <div class="stat-pill" title="Score">
+          <span class="stat-label">Score</span>
+          <strong id="hud-score">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-mute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-restart" class="icon-btn" title="Restart Phase (R)" aria-label="Restart Phase">🔄</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause / Resume (P)" aria-label="Pause Game">⏸️</button>
+        <button id="btn-hud-menu" class="icon-btn" title="Back to Menu" aria-label="Main Menu">🏠</button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage-wrapper">
+      <!-- Canvas Container -->
+      <div id="canvas-container" class="canvas-container hidden">
+        <canvas id="game-canvas" width="800" height="520"></canvas>
+
+        <!-- Sweep Cooldown Pill -->
+        <div id="sweep-indicator" class="sweep-indicator">
+          <span>🧹 Sweep [Space]:</span>
+          <strong id="sweep-status">READY</strong>
+        </div>
+
+        <!-- Boss HP Bar (Phase 20) -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-label">👑 King Weevil</div>
+          <div class="boss-bar-track">
+            <div id="boss-bar-fill" class="boss-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- On-Screen Touch Controls (Mobile / Touch Toggle) -->
+      <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+        <div class="dpad">
+          <button class="dpad-btn up" data-dir="up" aria-label="Move Up">▲</button>
+          <button class="dpad-btn left" data-dir="left" aria-label="Move Left">◀</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn right" data-dir="right" aria-label="Move Right">▶</button>
+          <button class="dpad-btn down" data-dir="down" aria-label="Move Down">▼</button>
+        </div>
+        <div class="touch-right">
+          <button id="btn-touch-action" class="action-pad-btn" aria-label="Broom Sweep">
+            <span>🧹</span>
+            <small>SWEEP</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- SCREEN 1: START MENU -->
+      <section id="screen-menu" class="overlay-screen">
+        <div class="menu-card">
+          <div class="menu-hero">
+            <img src="assets/images/bobbin.svg" alt="Bobbin Mascot" class="hero-mascot" />
+            <div class="hero-titles">
+              <span class="tagline">2D Harvest Adventure</span>
+              <h1>GRANARY BOBBIN</h1>
+              <p class="subtitle">Help Bobbin gather golden grains, dodge sneaky pests, and escape all 20 granary chambers!</p>
+            </div>
+          </div>
+
+          <div class="progress-summary">
+            <div class="summary-chip">
+              <span>🏆 High Score</span>
+              <strong id="menu-highscore">0</strong>
+            </div>
+            <div class="summary-chip">
+              <span>🔓 Unlocked</span>
+              <strong id="menu-unlocked">Phase 1 / 20</strong>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary btn-lg">▶ Play Game</button>
+            <button id="btn-rounds" class="btn btn-secondary">🗺️ Select Round &amp; Phase</button>
+            <button id="btn-howto" class="btn btn-outline">📖 Controls &amp; Guide</button>
+          </div>
+
+          <div class="menu-footer">
+            <button id="btn-menu-mute" class="btn btn-sm btn-ghost">🔊 Sound: ON</button>
+            <button id="btn-toggle-touch" class="btn btn-sm btn-ghost">📱 Touch Pad: Auto</button>
+            <button id="btn-reset-save" class="btn btn-sm btn-danger-ghost">🗑️ Reset Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ROUND & PHASE SELECT -->
+      <section id="screen-rounds" class="overlay-screen hidden">
+        <div class="panel-card wide-card">
+          <div class="panel-header">
+            <div>
+              <h2>🗺️ Select Round &amp; Phase</h2>
+              <p class="panel-sub">5 Rounds • 20 Phases — Complete each phase to unlock the next!</p>
+            </div>
+            <button id="btn-rounds-back" class="btn btn-outline">⬅ Back</button>
+          </div>
+          <div id="rounds-grid" class="rounds-grid"></div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: HOW TO PLAY -->
+      <section id="screen-howto" class="overlay-screen hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>📖 How to Play Granary Bobbin</h2>
+            <button id="btn-howto-back" class="btn btn-outline">⬅ Back</button>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-box">
+              <h3>🎯 Objective</h3>
+              <ul>
+                <li>Collect all required <strong>Golden Grains</strong> in each phase.</li>
+                <li>Grab sparkling <strong>Bonus Grains</strong> for extra points.</li>
+                <li>Collect the <strong>Golden Key 🔑</strong> when sealed doors appear.</li>
+                <li>Reach the glowing <strong>Barn Exit Door</strong> before time runs out!</li>
+              </ul>
+            </div>
+            <div class="howto-box">
+              <h3>⌨️ Keyboard Controls</h3>
+              <ul>
+                <li><kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> — Move Bobbin</li>
+                <li><kbd>Space</kbd> — Broom Sweep (stuns enemies &amp; hits Final Boss!)</li>
+                <li><kbd>P</kbd> — Pause / Resume</li>
+                <li><kbd>R</kbd> — Restart Current Phase</li>
+                <li><kbd>M</kbd> — Mute / Unmute Audio</li>
+              </ul>
+            </div>
+            <div class="howto-box">
+              <h3>⚠️ Hazards &amp; Tips</h3>
+              <ul>
+                <li>You have <strong>3 Lives (❤️❤️❤️)</strong> per phase.</li>
+                <li><strong>Rats, Crows &amp; Stalkers</strong> can be stunned for 2.5s using <kbd>Space</kbd>!</li>
+                <li><strong>Spike &amp; Moving Saw Traps</strong> cannot be stunned — time your steps!</li>
+                <li>In <strong>Phase 20</strong>, use <kbd>Space</kbd> 5 times to defeat <strong>King Weevil</strong>!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERLAY: PAUSED -->
+      <section id="screen-pause" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h2>⏸️ Game Paused</h2>
+          <p id="pause-phase-info">Round 1 • Phase 1</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary">▶ Resume (P)</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">🔄 Restart Phase (R)</button>
+            <button id="btn-pause-rounds" class="btn btn-outline">🗺️ Round Select</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERLAY: LEVEL COMPLETE -->
+      <section id="screen-complete" class="modal-overlay hidden">
+        <div class="modal-card celebrate">
+          <div class="stars-row" id="complete-stars">⭐⭐⭐</div>
+          <h2 id="complete-title">Phase Complete!</h2>
+          <p id="complete-subtitle">Great harvest, Bobbin!</p>
+          <div class="score-breakdown">
+            <div><span>Phase Score</span><strong id="complete-base-score">0</strong></div>
+            <div><span>Time Bonus</span><strong id="complete-time-bonus">+0</strong></div>
+            <div><span>Life Bonus</span><strong id="complete-life-bonus">+0</strong></div>
+            <div class="total-row"><span>Total Score</span><strong id="complete-total-score">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-next-phase" class="btn btn-primary">➡ Next Phase</button>
+            <button id="btn-replay-phase" class="btn btn-secondary">🔄 Replay Phase</button>
+            <button id="btn-complete-menu" class="btn btn-outline">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERLAY: GAME OVER -->
+      <section id="screen-gameover" class="modal-overlay hidden">
+        <div class="modal-card danger">
+          <div class="big-emoji">💥</div>
+          <h2>Game Over!</h2>
+          <p id="gameover-reason">Bobbin ran out of lives in the granary.</p>
+          <div class="score-breakdown">
+            <div><span>Phase Reached</span><strong id="gameover-phase">Phase 1</strong></div>
+            <div><span>Current Score</span><strong id="gameover-score">0</strong></div>
+            <div><span>High Score</span><strong id="gameover-highscore">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn btn-primary">🔄 Try Again (R)</button>
+            <button id="btn-gameover-rounds" class="btn btn-secondary">🗺️ Select Phase</button>
+            <button id="btn-gameover-menu" class="btn btn-outline">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERLAY: GRAND VICTORY (AFTER PHASE 20) -->
+      <section id="screen-victory" class="modal-overlay hidden">
+        <div class="modal-card victory">
+          <div class="big-emoji">🏆🌾👑</div>
+          <h2>Granary Saved! You Win!</h2>
+          <p>Bobbin defeated King Weevil and conquered all 5 rounds and 20 phases!</p>
+          <div class="score-breakdown">
+            <div><span>Final Score</span><strong id="victory-score">0</strong></div>
+            <div><span>All-Time High Score</span><strong id="victory-highscore">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-victory-playagain" class="btn btn-primary">🔁 Play From Phase 1</button>
+            <button id="btn-victory-rounds" class="btn btn-secondary">🗺️ Replay Any Phase</button>
+            <button id="btn-victory-menu" class="btn btn-outline">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts loaded in dependency order (works via file:// and Live Server) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/enemies.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
